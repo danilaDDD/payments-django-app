@@ -1,0 +1,28 @@
+body {
+    background-color: #f8f9fa;
+}
+
+.navbar-brand {
+    font-weight: 600;
+}
+
+.sidebar {
+    min-height: calc(100vh - 56px);
+}
+
+.sidebar .nav-link {
+    color: #495057;
+    border-radius: 0.375rem;
+    margin: 0 0.5rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.sidebar .nav-link:hover {
+    background-color: rgba(99, 102, 241, 0.08);
+    color: #212529;
+}
+
+.sidebar .nav-link.active {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+}
