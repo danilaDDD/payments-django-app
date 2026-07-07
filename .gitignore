@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+env/
+venv/
+.venv/
+
+# Django
+*.sqlite3
+*.log
+media/
+staticfiles/
+local_settings.py
+
+# Environment variables
+.env
+secret/secret.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+CLAUDE.md
