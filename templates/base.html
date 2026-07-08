@@ -28,6 +28,14 @@
                             </a>
                         </li>
                     {% endfor %}
+                    {% if request.user.is_authenticated %}
+                        <li class="nav-item">
+                            <form method="post" action="{% url 'account:logout' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="nav-link btn btn-link text-start w-100 px-3 py-2 border-0">Выход</button>
+                            </form>
+                        </li>
+                    {% endif %}
                 </ul>
             </aside>
 

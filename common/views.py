@@ -13,7 +13,9 @@ class BaseView(ContextMixin):
         return context
 
     def get_sidebar_items(self):
+        if self.request.user.is_authenticated:
+            return [{'label': 'Главная', 'url': reverse('pay:home')}]
         return [
+            {'label': 'Вход', 'url': reverse('account:login')},
             {'label': 'Регистрация', 'url': reverse('account:register')},
-            {'label': 'Админ-панель', 'url': reverse('admin:index')},
         ]

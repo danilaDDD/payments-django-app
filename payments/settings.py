@@ -43,9 +43,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'account',
     'common',
+    'pay',
 ]
 
 AUTH_USER_MODEL = 'account.User'
+
+LOGIN_URL = 'account:login'
+LOGIN_REDIRECT_URL = 'pay:home'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
