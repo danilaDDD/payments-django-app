@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Редактирование записи{% else %}Новая запись{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-lg border-0">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 mb-4">{% if form.instance.pk %}Редактирование записи{% else %}Новая запись{% endif %}</h1>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}
+                            <div>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form id="record-form" method="post" novalidate
+                      data-categories-url="{% url 'pay:category-options' %}"
+                      data-subcategories-url="{% url 'pay:subcategory-options' %}"
+                      data-initial-category="{{ form.category.value|default_if_none:'' }}"
+                      data-initial-subcategory="{{ form.subcategory.value|default_if_none:'' }}">
+                    {% csrf_token %}
+
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">
+                                {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                            </label>
+                            {{ field }}
+                            {% if field.help_text %}
+                                <div class="form-text">{{ field.help_text|safe }}</div>
+                            {% endif %}
+                            {% for error in field.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+
+                    <p class="text-muted small mb-3"><span class="text-danger">*</span> — обязательные поля</p>
+
+                    <button type="submit" class="btn btn-primary px-4">Сохранить</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="{% static 'pay/record_form.js' %}"></script>
+{% endblock %}
