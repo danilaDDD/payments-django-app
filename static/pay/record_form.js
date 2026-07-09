@@ -1,4 +1,4 @@
-(function () {
+function setUp() {
     var form = document.getElementById('record-form');
     if (!form) {
         return;
@@ -64,4 +64,6 @@
     });
 
     loadCategories(typeFilter.value, initialCategoryId, initialSubcategoryId);
-})();
+};
+
+setUp();
