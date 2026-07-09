@@ -59,6 +59,7 @@ class Subcategory(AbsCreated, models.Model):
 class CashFlowRecord(AbsCreated, models.Model):
     date = models.DateField('Дата', default=timezone.now)
     status = models.ForeignKey(Status, on_delete=models.PROTECT, verbose_name='Статус')
+    type = models.ForeignKey(Type, on_delete=models.PROTECT, verbose_name='Тип')
     category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name='Категория')
     subcategory = models.ForeignKey(Subcategory, on_delete=models.PROTECT, verbose_name='Подкатегория')
     amount = models.DecimalField(
@@ -74,6 +75,8 @@ class CashFlowRecord(AbsCreated, models.Model):
 
     def clean(self):
         super().clean()
+        if self.category_id and self.type_id and self.category.type_id != self.type_id:
+            raise ValidationError({'category': 'Категория должна принадлежать выбранному типу.'})
         if self.subcategory_id and self.category_id and self.subcategory.category_id != self.category_id:
             raise ValidationError({'subcategory': 'Подкатегория должна принадлежать выбранной категории.'})
 
