@@ -1,0 +1,58 @@
+<div class="row g-4">
+    <div class="col-12 col-lg-7">
+        <div class="table-responsive">
+            <table class="table table-striped align-middle">
+                <thead>
+                    <tr>
+                        {% if 'type' in columns %}<th>Тип</th>{% endif %}
+                        {% if 'category' in columns %}<th>Категория</th>{% endif %}
+                        <th>Название</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr>
+                            {% if 'type' in columns %}<td>{{ item.type.name }}</td>{% endif %}
+                            {% if 'category' in columns %}<td>{{ item.category.name }}</td>{% endif %}
+                            <td>{{ item.name }}</td>
+                            <td class="text-end">
+                                <a href="?tab={{ active_tab }}&amp;edit={{ item.pk }}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
+                                <form method="post" action="{% url delete_url_name item.pk %}" class="d-inline" onsubmit="return confirm('Удалить?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="3" class="text-muted">Записей пока нет.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <h2 class="h5 mb-3">{% if editing %}Редактирование{% else %}Добавить{% endif %}: {{ verbose_name }}</h2>
+                <form method="post" action="{% if editing %}{% url update_url_name form.instance.pk %}{% else %}{% url create_url_name %}{% endif %}">
+                    {% csrf_token %}
+                    {% for field in form %}
+                        <div class="mb-3">
+                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }} <span class="text-danger">*</span></label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">{% if editing %}Сохранить изменения{% else %}Добавить{% endif %}</button>
+                    {% if editing %}
+                        <a href="?tab={{ active_tab }}" class="btn btn-link">Отмена</a>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

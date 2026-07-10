@@ -16,6 +16,7 @@ class BaseView(ContextMixin):
         if self.request.user.is_authenticated:
             return [
                 {'label': 'Главная', 'url': reverse('pay:home')},
+                {'label': 'Справочники', 'url': reverse('pay:dictionaries')},
                 {'label': 'Добавить запись', 'url': reverse('pay:record-create')},
             ]
         return [

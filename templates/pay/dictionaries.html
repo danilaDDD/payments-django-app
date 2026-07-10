@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Справочники{% endblock %}
+
+{% block content %}
+<h1 class="h3 mb-4">Справочники</h1>
+
+<ul class="nav nav-pills mb-4">
+    {% for key, config in tabs.items %}
+        <li class="nav-item">
+            <a class="nav-link{% if key == active_tab %} active{% endif %}" href="?tab={{ key }}">{{ config.tab_label }}</a>
+        </li>
+    {% endfor %}
+</ul>
+
+{% include "pay/_dictionary_section.html" %}
+{% endblock %}

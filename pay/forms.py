@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import CashFlowRecord, Category, Subcategory
+from .models import CashFlowRecord, Category, Status, Subcategory, Type
 
 
 class CashFlowRecordForm(forms.ModelForm):
@@ -28,3 +28,46 @@ class CashFlowRecordForm(forms.ModelForm):
         for name, field in self.fields.items():
             css = 'form-select' if name in ('status', 'type', 'category', 'subcategory') else 'form-control'
             field.widget.attrs.update({'class': css})
+
+
+class StatusForm(forms.ModelForm):
+    class Meta:
+        model = Status
+        fields = ['name']
+        labels = {'name': 'Название'}
+        widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
+
+
+class TypeForm(forms.ModelForm):
+    class Meta:
+        model = Type
+        fields = ['name']
+        labels = {'name': 'Название'}
+        widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
+
+
+class CategoryForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ['type', 'name']
+        labels = {'type': 'Тип', 'name': 'Название'}
+        widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['type'].queryset = Type.objects.order_by('name')
+        self.fields['type'].widget.attrs.update({'class': 'form-select'})
+
+
+class SubcategoryForm(forms.ModelForm):
+    class Meta:
+        model = Subcategory
+        fields = ['category', 'name']
+        labels = {'category': 'Категория', 'name': 'Название'}
+        widgets = {'name': forms.TextInput(attrs={'class': 'form-control'})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = Category.objects.select_related('type').order_by('type__name', 'name')
+        self.fields['category'].label_from_instance = lambda obj: f'{obj.name} ({obj.type.name})'
+        self.fields['category'].widget.attrs.update({'class': 'form-select'})

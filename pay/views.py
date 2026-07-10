@@ -1,13 +1,16 @@
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import ProtectedError
 from django.http import JsonResponse
-from django.urls import reverse_lazy
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse, reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, DeleteView, ListView, UpdateView
+from django.views.generic import CreateView, DeleteView, ListView, TemplateView, UpdateView
 
 from common.views import BaseView
 
-from .forms import CashFlowRecordForm
-from .models import CashFlowRecord, Category, Subcategory
+from .forms import CashFlowRecordForm, CategoryForm, StatusForm, SubcategoryForm, TypeForm
+from .models import CashFlowRecord, Category, Status, Subcategory, Type
 
 
 class IndexView(LoginRequiredMixin, BaseView, ListView):
@@ -51,3 +54,155 @@ class RecordDeleteView(LoginRequiredMixin, DeleteView):
     model = CashFlowRecord
     success_url = reverse_lazy('pay:home')
     http_method_names = ['post']
+
+
+DICTIONARY_TABS = {
+    'statuses': {
+        'model': Status,
+        'form_class': StatusForm,
+        'tab_label': 'Статусы',
+        'verbose_name': 'Статус',
+        'queryset': lambda: Status.objects.order_by('name'),
+        'columns': [],
+        'create_url_name': 'pay:status-create',
+        'update_url_name': 'pay:status-update',
+        'delete_url_name': 'pay:status-delete',
+    },
+    'types': {
+        'model': Type,
+        'form_class': TypeForm,
+        'tab_label': 'Типы',
+        'verbose_name': 'Тип',
+        'queryset': lambda: Type.objects.order_by('name'),
+        'columns': [],
+        'create_url_name': 'pay:type-create',
+        'update_url_name': 'pay:type-update',
+        'delete_url_name': 'pay:type-delete',
+    },
+    'categories': {
+        'model': Category,
+        'form_class': CategoryForm,
+        'tab_label': 'Категории',
+        'verbose_name': 'Категория',
+        'queryset': lambda: Category.objects.select_related('type').order_by('type__name', 'name'),
+        'columns': ['type'],
+        'create_url_name': 'pay:category-create',
+        'update_url_name': 'pay:category-update',
+        'delete_url_name': 'pay:category-delete',
+    },
+    'subcategories': {
+        'model': Subcategory,
+        'form_class': SubcategoryForm,
+        'tab_label': 'Подкатегории',
+        'verbose_name': 'Подкатегория',
+        'queryset': lambda: Subcategory.objects.select_related('category__type').order_by(
+            'category__type__name', 'category__name', 'name',
+        ),
+        'columns': ['category'],
+        'create_url_name': 'pay:subcategory-create',
+        'update_url_name': 'pay:subcategory-update',
+        'delete_url_name': 'pay:subcategory-delete',
+    },
+}
+
+
+class DictionaryView(LoginRequiredMixin, BaseView, TemplateView):
+    template_name = 'pay/dictionaries.html'
+    tab = None
+
+    def get_active_tab(self):
+        tab = self.tab or self.request.GET.get('tab')
+        return tab if tab in DICTIONARY_TABS else 'statuses'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        tab = self.get_active_tab()
+        config = DICTIONARY_TABS[tab]
+
+        form = kwargs.get('form')
+        if form is None:
+            edit_id = self.request.GET.get('edit')
+            instance = config['model'].objects.filter(pk=edit_id).first() if edit_id else None
+            form = config['form_class'](instance=instance)
+
+        context.update({
+            'tabs': DICTIONARY_TABS,
+            'active_tab': tab,
+            'items': config['queryset'](),
+            'form': form,
+            'verbose_name': config['verbose_name'],
+            'columns': config['columns'],
+            'editing': form.instance.pk is not None,
+            'create_url_name': config['create_url_name'],
+            'update_url_name': config['update_url_name'],
+            'delete_url_name': config['delete_url_name'],
+        })
+        return context
+
+
+def render_dictionary_page(request, tab, form):
+    view = DictionaryView()
+    view.setup(request)
+    view.tab = tab
+    context = view.get_context_data(form=form)
+    return render(request, view.template_name, context)
+
+
+class DictionarySaveView(LoginRequiredMixin, View):
+    tab = None
+    http_method_names = ['post']
+
+    def post(self, request, *args, **kwargs):
+        config = DICTIONARY_TABS[self.tab]
+        instance = get_object_or_404(config['model'], pk=kwargs['pk']) if 'pk' in kwargs else None
+        form = config['form_class'](request.POST, instance=instance)
+        if form.is_valid():
+            form.save()
+            return redirect(f"{reverse('pay:dictionaries')}?tab={self.tab}")
+        return render_dictionary_page(request, self.tab, form)
+
+
+class DictionaryDeleteView(LoginRequiredMixin, View):
+    tab = None
+    http_method_names = ['post']
+
+    def post(self, request, *args, **kwargs):
+        config = DICTIONARY_TABS[self.tab]
+        instance = get_object_or_404(config['model'], pk=kwargs['pk'])
+        try:
+            instance.delete()
+        except ProtectedError:
+            messages.error(request, 'Нельзя удалить: используется в записях или подкатегориях.')
+        return redirect(f"{reverse('pay:dictionaries')}?tab={self.tab}")
+
+
+class StatusSaveView(DictionarySaveView):
+    tab = 'statuses'
+
+
+class StatusDeleteView(DictionaryDeleteView):
+    tab = 'statuses'
+
+
+class TypeSaveView(DictionarySaveView):
+    tab = 'types'
+
+
+class TypeDeleteView(DictionaryDeleteView):
+    tab = 'types'
+
+
+class CategorySaveView(DictionarySaveView):
+    tab = 'categories'
+
+
+class CategoryDeleteView(DictionaryDeleteView):
+    tab = 'categories'
+
+
+class SubcategorySaveView(DictionarySaveView):
+    tab = 'subcategories'
+
+
+class SubcategoryDeleteView(DictionaryDeleteView):
+    tab = 'subcategories'
