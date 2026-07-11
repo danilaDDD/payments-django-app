@@ -30,6 +30,25 @@ class CashFlowRecordForm(forms.ModelForm):
             field.widget.attrs.update({'class': css})
 
 
+class RecordFilterForm(forms.Form):
+    date_from = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Дата с')
+    date_to = forms.DateField(required=False, widget=forms.DateInput(attrs={'type': 'date'}), label='Дата по')
+    status = forms.ModelChoiceField(required=False, queryset=Status.objects.order_by('name'), label='Статус')
+    type = forms.ModelChoiceField(required=False, queryset=Type.objects.order_by('name'), label='Тип')
+    category = forms.ModelChoiceField(required=False, queryset=Category.objects.select_related('type'), label='Категория')
+    subcategory = forms.ModelChoiceField(
+        required=False, queryset=Subcategory.objects.select_related('category'), label='Подкатегория',
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].label_from_instance = lambda obj: f'{obj.name} ({obj.type.name})'
+        self.fields['subcategory'].label_from_instance = lambda obj: f'{obj.name} ({obj.category.name})'
+        for field in self.fields.values():
+            css = 'form-select' if isinstance(field, forms.ModelChoiceField) else 'form-control'
+            field.widget.attrs.update({'class': css})
+
+
 class StatusForm(forms.ModelForm):
     class Meta:
         model = Status

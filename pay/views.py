@@ -9,7 +9,7 @@ from django.views.generic import CreateView, DeleteView, ListView, TemplateView,
 
 from common.views import BaseView
 
-from .forms import CashFlowRecordForm, CategoryForm, StatusForm, SubcategoryForm, TypeForm
+from .forms import CashFlowRecordForm, CategoryForm, RecordFilterForm, StatusForm, SubcategoryForm, TypeForm
 from .models import CashFlowRecord, Category, Status, Subcategory, Type
 
 
@@ -17,6 +17,30 @@ class IndexView(LoginRequiredMixin, BaseView, ListView):
     template_name = 'pay/home.html'
     context_object_name = 'records'
     queryset = CashFlowRecord.objects.select_related('status', 'type', 'category', 'subcategory')
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        form = RecordFilterForm(self.request.GET)
+        if form.is_valid():
+            data = form.cleaned_data
+            if data['date_from']:
+                queryset = queryset.filter(date__gte=data['date_from'])
+            if data['date_to']:
+                queryset = queryset.filter(date__lte=data['date_to'])
+            if data['status']:
+                queryset = queryset.filter(status=data['status'])
+            if data['type']:
+                queryset = queryset.filter(type=data['type'])
+            if data['category']:
+                queryset = queryset.filter(category=data['category'])
+            if data['subcategory']:
+                queryset = queryset.filter(subcategory=data['subcategory'])
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['filter_form'] = RecordFilterForm(self.request.GET)
+        return context
 
 
 class CategoryOptionsView(LoginRequiredMixin, View):
